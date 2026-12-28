@@ -1,277 +1,136 @@
 <!DOCTYPE html>
-<html lang="bn">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Matrix ASCII Art</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Omayer's Baby</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      background-color: #050505;
-      color: #e0e0e0;
-      font-family: 'Courier New', Courier, monospace;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      min-height: 100vh;
-      padding: 20px;
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
     }
-    h1 {
-      font-size: 1.3rem;
-      margin-bottom: 5px;
-      color: #a3e635;
-      text-align: center;
-      letter-spacing: 1px;
-      text-transform: uppercase;
-    }
-    .subtitle {
-      font-size: 0.8rem;
-      color: #777;
-      margin-bottom: 15px;
-      text-align: center;
-    }
-    .controls {
-      background: #111;
-      border: 1px solid #222;
-      padding: 15px;
-      border-radius: 10px;
+    html, body {
       width: 100%;
-      max-width: 500px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      margin-bottom: 20px;
-    }
-    .upload-box {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-    }
-    .upload-label {
-      font-size: 0.75rem;
-      color: #a3e635;
-      font-weight: bold;
-    }
-    input[type="file"] {
-      background: #181818;
-      padding: 8px;
-      border-radius: 6px;
-      color: #fff;
-      border: 1px dashed #444;
-      cursor: pointer;
-      font-size: 0.8rem;
-    }
-    .slider-group {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 0.8rem;
-    }
-    input[type="range"] { width: 55%; accent-color: #a3e635; }
-    .btn-group {
-      display: flex;
-      gap: 10px;
-    }
-    button {
-      flex: 1;
-      padding: 10px;
-      border: none;
-      border-radius: 6px;
-      font-weight: bold;
-      cursor: pointer;
-      font-family: inherit;
-      font-size: 0.85rem;
-      transition: 0.2s;
-    }
-    #downloadBtn {
-      background: #a3e635;
-      color: #000;
-    }
-    #downloadBtn:hover { background: #84cc16; }
-    #toggleColorBtn {
-      background: #222;
-      color: #fff;
-      border: 1px solid #444;
-    }
-    #toggleColorBtn:hover { background: #2a2a2a; }
-    .canvas-container {
-      width: 100%;
-      max-width: 700px;
-      overflow: auto;
-      background: #000;
-      border: 1px solid #222;
-      border-radius: 8px;
+      height: 100%;
+      background-color: #000;
+      overflow: hidden;
       display: flex;
       justify-content: center;
       align-items: center;
-      padding: 8px;
     }
     canvas {
-      max-width: 100%;
-      height: auto;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
       display: block;
     }
-    .loading {
-      color: #a3e635;
-      font-size: 0.9rem;
-      margin-top: 10px;
-      animation: blink 1.5s infinite;
+    #photo {
+      position: fixed;
+      width: min(82vw, 82vh);
+      height: min(82vw, 82vh);
+      border-radius: 50%;
+      object-fit: cover;
+      opacity: 0;
+      transform: scale(0.85);
+      box-shadow: 0 0 40px rgba(0, 255, 136, 0.35);
+      transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
     }
-    @keyframes blink {
-      0%, 100% { opacity: 0.5; }
-      50% { opacity: 1; }
+    #photo.show {
+      opacity: 1;
+      transform: scale(1);
     }
   </style>
 </head>
 <body>
-
-  <h1>[ Matrix ASCII Art ]</h1>
-  <div class="subtitle">Default Photo Loaded Automatically</div>
-
-  <div class="controls">
-    <div class="upload-box">
-      <span class="upload-label">Upload New Photo (Optional):</span>
-      <input type="file" id="upload" accept="image/*" />
-    </div>
-    
-    <div class="slider-group">
-      <label>Detail: <span id="resVal">120</span></label>
-      <input type="range" id="resolution" min="60" max="220" value="120" />
-    </div>
-
-    <div class="slider-group">
-      <label>Color Tint: <span id="satVal">70%</span></label>
-      <input type="range" id="saturation" min="0" max="150" value="70" />
-    </div>
-
-    <div class="btn-group">
-      <button id="toggleColorBtn">Mode: Subtle Color</button>
-      <button id="downloadBtn">Save Image</button>
-    </div>
-  </div>
-
-  <div id="loadingText" class="loading">Generating ASCII Matrix Art...</div>
-  <div class="canvas-container">
-    <canvas id="asciiCanvas"></canvas>
-  </div>
+  <canvas id="canvas"></canvas>
+  <img id="photo" src="jannnnnnnnuuuuuu.jpg" alt="" />
 
   <script>
-    const upload = document.getElementById('upload');
-    const canvas = document.getElementById('asciiCanvas');
+    const canvas = document.getElementById('canvas');
     const ctx = canvas.getContext('2d');
-    const resSlider = document.getElementById('resolution');
-    const satSlider = document.getElementById('saturation');
-    const resVal = document.getElementById('resVal');
-    const satVal = document.getElementById('satVal');
-    const downloadBtn = document.getElementById('downloadBtn');
-    const toggleColorBtn = document.getElementById('toggleColorBtn');
-    const loadingText = document.getElementById('loadingText');
+    const photo = document.getElementById('photo');
 
-    const chars = " .:-=+*!?0178#%@";
-    let currentImg = null;
-    let colorMode = 'subtle'; // 'subtle', 'matrix', 'full'
+    let w, h, cx, cy, radius;
+    function resize() {
+      w = canvas.width = window.innerWidth;
+      h = canvas.height = window.innerHeight;
+      cx = w / 2;
+      cy = h / 2;
+      radius = Math.min(w, h) * 0.41;
+    }
+    resize();
+    window.addEventListener('resize', resize);
 
-    // ওয়েবসাইট ওপেন হলেই jannnnnnnnuuuuuu.jpg লোড হবে
-    window.addEventListener('DOMContentLoaded', () => {
-      const img = new Image();
-      img.onload = () => {
-        currentImg = img;
-        loadingText.style.display = 'none';
-        renderASCII();
-      };
-      img.onerror = () => {
-        loadingText.textContent = "Error loading jannnnnnnnuuuuuu.jpg. Make sure the file is in the same folder!";
-      };
-      img.src = 'jannnnnnnnuuuuuu.jpg';
-    });
+    const DOT_COUNT = 260;
+    const dots = [];
 
-    upload.addEventListener('change', (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      loadingText.style.display = 'block';
-      loadingText.textContent = "Processing image...";
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        const img = new Image();
-        img.onload = () => {
-          currentImg = img;
-          loadingText.style.display = 'none';
-          renderASCII();
-        };
-        img.src = event.target.result;
-      };
-      reader.readAsDataURL(file);
-    });
+    for (let i = 0; i < DOT_COUNT; i++) {
+      // স্ক্রিনের চারপাশের র‍্যান্ডম জায়গা থেকে শুরু হবে
+      const side = Math.floor(Math.random() * 4);
+      let startX, startY;
+      if (side === 0) { startX = Math.random() * w; startY = -Math.random() * 150; }
+      else if (side === 1) { startX = w + Math.random() * 150; startY = Math.random() * h; }
+      else if (side === 2) { startX = Math.random() * w; startY = h + Math.random() * 150; }
+      else { startX = -Math.random() * 150; startY = Math.random() * h; }
 
-    resSlider.addEventListener('input', () => {
-      resVal.textContent = resSlider.value;
-      if (currentImg) renderASCII();
-    });
+      const angle = (i / DOT_COUNT) * Math.PI * 2;
+      const targetX = cx + Math.cos(angle) * radius;
+      const targetY = cy + Math.sin(angle) * radius;
 
-    satSlider.addEventListener('input', () => {
-      satVal.textContent = satSlider.value + '%';
-      if (currentImg) renderASCII();
-    });
+      dots.push({
+        x: startX,
+        y: startY,
+        tx: targetX,
+        ty: targetY,
+        size: Math.random() * 2 + 1.5,
+        speed: 0.05 + Math.random() * 0.05,
+        color: i % 3 === 0 ? '#a8ff60' : '#00ff88',
+        angle: angle
+      });
+    }
 
-    toggleColorBtn.addEventListener('click', () => {
-      if (colorMode === 'subtle') {
-        colorMode = 'matrix';
-        toggleColorBtn.textContent = 'Mode: Green Matrix';
-      } else if (colorMode === 'matrix') {
-        colorMode = 'full';
-        toggleColorBtn.textContent = 'Mode: Vibrant Color';
-      } else {
-        colorMode = 'subtle';
-        toggleColorBtn.textContent = 'Mode: Subtle Color';
+    let revealed = false;
+    let frame = 0;
+
+    function animate() {
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+      ctx.fillRect(0, 0, w, h);
+
+      let arrived = 0;
+      frame++;
+
+      for (let i = 0; i < dots.length; i++) {
+        const d = dots[i];
+        d.tx = cx + Math.cos(d.angle + frame * 0.008) * radius;
+        d.ty = cy + Math.sin(d.angle + frame * 0.008) * radius;
+
+        d.x += (d.tx - d.x) * d.speed;
+        d.y += (d.ty - d.y) * d.speed;
+
+        if (Math.hypot(d.tx - d.x, d.ty - d.y) < 12) {
+          arrived++;
+        }
+
+        ctx.beginPath();
+        ctx.arc(d.x, d.y, d.size, 0, Math.PI * 2);
+        ctx.fillStyle = d.color;
+        ctx.fill();
       }
-      if (currentImg) renderASCII();
-    });
 
-    function renderASCII() {
-      if (!currentImg) return;
-      const cols = parseInt(resSlider.value);
-      const aspectRatio = currentImg.height / currentImg.width;
-      const rows = Math.floor(cols * aspectRatio * 0.55);
+      // ডটগুলো সার্কেল বানানোর সাথে সাথেই ছবিটি ভেসে উঠবে
+      if (!revealed && (arrived > DOT_COUNT * 0.7 || frame > 45)) {
+        revealed = true;
+        photo.classList.add('show');
+      }
 
-      const offCanvas = document.createElement('canvas');
-      const offCtx = offCanvas.getContext('2d');
-      offCanvas.width = cols;
-      offCanvas.height = rows;
-      offCtx.drawImage(currentImg, 0, 0, cols, rows);
+      requestAnimationFrame(animate);
+    }
 
-      const imgData = offCtx.getImageData(0, 0, cols, rows).data;
-
-      const fontSize = 10;
-      const charWidth = fontSize * 0.62;
-      const charHeight = fontSize * 1.1;
-
-      canvas.width = cols * charWidth;
-      canvas.height = rows * charHeight;
-
-      ctx.fillStyle = '#030303';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.font = `bold ${fontSize}px "Courier New", monospace`;
-      ctx.textBaseline = 'top';
-
-      const satFactor = parseInt(satSlider.value) / 100;
-
-      for (let y = 0; y < rows; y++) {
-        for (let x = 0; x < cols; x++) {
-          const idx = (y * cols + x) * 4;
-          let r = imgData[idx];
-          let g = imgData[idx + 1];
-          let b = imgData[idx + 2];
-
-          const brightness = (0.299 * r + 0.587 * g + 0.114 * b);
-          if (brightness < 12) continue;
-
-          const charIdx = Math.floor((brightness / 255) * (chars.length - 1));
-          const char = chars[charIdx];
-
-          if (colorMode === 'matrix') {
-            ctx.fillStyle = `rgb(0, ${Math.min(255, brightness + 45)}, 60)`;
-          } else {
-            const gray = brightness;
-            const factor = colorMode === 'full' ? 1.25 : satFactor;
-            r = Math.min(255, Math.max(0, gray + (r - gray) * factor));
-            g
+    animate();
+  </script>
+</body>
+</html>
