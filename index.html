@@ -13,124 +13,146 @@
     html, body {
       width: 100%;
       height: 100%;
-      background-color: #000;
+      background: #000;
       overflow: hidden;
-      display: flex;
-      justify-content: center;
-      align-items: center;
     }
     canvas {
-      position: fixed;
-      top: 0;
-      left: 0;
+      display: block;
       width: 100vw;
       height: 100vh;
-      display: block;
-    }
-    #photo {
-      position: fixed;
-      width: min(82vw, 82vh);
-      height: min(82vw, 82vh);
-      border-radius: 50%;
-      object-fit: cover;
-      opacity: 0;
-      transform: scale(0.85);
-      box-shadow: 0 0 40px rgba(0, 255, 136, 0.35);
-      transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
-      pointer-events: none;
-    }
-    #photo.show {
-      opacity: 1;
-      transform: scale(1);
     }
   </style>
 </head>
 <body>
   <canvas id="canvas"></canvas>
-  <img id="photo" src="jannnnnnnnuuuuuu.jpg" alt="" />
 
   <script>
     const canvas = document.getElementById('canvas');
     const ctx = canvas.getContext('2d');
-    const photo = document.getElementById('photo');
 
-    let w, h, cx, cy, radius;
-    function resize() {
+    let w = canvas.width = window.innerWidth;
+    let h = canvas.height = window.innerHeight;
+
+    window.addEventListener('resize', () => {
       w = canvas.width = window.innerWidth;
       h = canvas.height = window.innerHeight;
-      cx = w / 2;
-      cy = h / 2;
-      radius = Math.min(w, h) * 0.41;
-    }
-    resize();
-    window.addEventListener('resize', resize);
+    });
 
-    const DOT_COUNT = 260;
-    const dots = [];
+    const img = new Image();
+    img.src = 'jannnnnnnnuuuuuu.jpg';
 
-    for (let i = 0; i < DOT_COUNT; i++) {
-      // স্ক্রিনের চারপাশের র‍্যান্ডম জায়গা থেকে শুরু হবে
-      const side = Math.floor(Math.random() * 4);
-      let startX, startY;
-      if (side === 0) { startX = Math.random() * w; startY = -Math.random() * 150; }
-      else if (side === 1) { startX = w + Math.random() * 150; startY = Math.random() * h; }
-      else if (side === 2) { startX = Math.random() * w; startY = h + Math.random() * 150; }
-      else { startX = -Math.random() * 150; startY = Math.random() * h; }
+    img.onload = () => {
+      // ছবির আসল রেশিও ঠিক রেখে স্ক্রিনের মাঝখানে ফিট করা (কোনো সার্কেল নয়)
+      const maxW = w * 0.9;
+      const maxH = h * 0.85;
+      const scale = Math.min(maxW / img.width, maxH / img.height);
+      const drawW = Math.floor(img.width * scale);
+      const drawH = Math.floor(img.height * scale);
 
-      const angle = (i / DOT_COUNT) * Math.PI * 2;
-      const targetX = cx + Math.cos(angle) * radius;
-      const targetY = cy + Math.sin(angle) * radius;
+      const offsetX = (w - drawW) / 2;
+      const offsetY = (h - drawH) / 2;
 
-      dots.push({
-        x: startX,
-        y: startY,
-        tx: targetX,
-        ty: targetY,
-        size: Math.random() * 2 + 1.5,
-        speed: 0.05 + Math.random() * 0.05,
-        color: i % 3 === 0 ? '#a8ff60' : '#00ff88',
-        angle: angle
-      });
-    }
+      // অফস্ক্রিন ক্যানভাসে ছবি এঁকে পিক্সেল ডাটা নেওয়া
+      const off = document.createElement('canvas');
+      off.width = drawW;
+      off.height = drawH;
+      const offCtx = off.getContext('2d');
+      offCtx.drawImage(img, 0, 0, drawW, drawH);
 
-    let revealed = false;
-    let frame = 0;
+      const imgData = offCtx.getImageData(0, 0, drawW, drawH).data;
 
-    function animate() {
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
-      ctx.fillRect(0, 0, w, h);
+      // ফোনের স্ক্রিনে স্মুথ রাখার জন্য গ্যাপ অ্যাডজাস্ট
+      const gap = Math.max(3, Math.floor(Math.min(drawW, drawH) / 115));
+      const particles = [];
 
-      let arrived = 0;
-      frame++;
+      const cx = w / 2;
+      const cy = h / 2;
+      const circleR = Math.min(w, h) * 0.34;
 
-      for (let i = 0; i < dots.length; i++) {
-        const d = dots[i];
-        d.tx = cx + Math.cos(d.angle + frame * 0.008) * radius;
-        d.ty = cy + Math.sin(d.angle + frame * 0.008) * radius;
+      for (let y = 0; y < drawH; y += gap) {
+        for (let x = 0; x < drawW; x += gap) {
+          const idx = (y * drawW + x) * 4;
+          const r = imgData[idx];
+          const g = imgData[idx + 1];
+          const b = imgData[idx + 2];
+          const a = imgData[idx + 3];
 
-        d.x += (d.tx - d.x) * d.speed;
-        d.y += (d.ty - d.y) * d.speed;
+          if (a < 100) continue;
 
-        if (Math.hypot(d.tx - d.x, d.ty - d.y) < 12) {
-          arrived++;
+          // Black & White (Grayscale) মান বের করা
+          const gray = Math.round(0.299 * r + 0.587 * g + 0.114 * b);
+
+          // খুব বেশি কালো পিক্সেল বাদ দেওয়া যাতে পার্টিকেলগুলো পরিষ্কার বোঝা যায়
+          if (gray < 18) continue;
+
+          // শুরুতে স্ক্রিনের চারপাশের র‍্যান্ডম জায়গা থেকে আসবে
+          const side = Math.floor(Math.random() * 4);
+          let startX, startY;
+          if (side === 0) { startX = Math.random() * w; startY = -Math.random() * 200; }
+          else if (side === 1) { startX = w + Math.random() * 200; startY = Math.random() * h; }
+          else if (side === 2) { startX = Math.random() * w; startY = h + Math.random() * 200; }
+          else { startX = -Math.random() * 200; startY = Math.random() * h; }
+
+          // ধাপ ১ এর টার্গেট: মাঝখানের সার্কেল
+          const angle = Math.random() * Math.PI * 2;
+          const ringOffset = (Math.random() - 0.5) * 8;
+          const circleX = cx + Math.cos(angle) * (circleR + ringOffset);
+          const circleY = cy + Math.sin(angle) * (circleR + ringOffset);
+
+          // ধাপ ২ এর টার্গেট: আসল ছবির পিক্সেল অবস্থান
+          const targetX = offsetX + x;
+          const targetY = offsetY + y;
+
+          particles.push({
+            x: startX,
+            y: startY,
+            cx: circleX,
+            cy: circleY,
+            tx: targetX,
+            ty: targetY,
+            angle: angle,
+            ringR: circleR + ringOffset,
+            size: Math.max(1.1, (gray / 255) * (gap * 0.9)),
+            gray: gray,
+            speed: 0.045 + Math.random() * 0.045
+          });
+        }
+      }
+
+      let frame = 0;
+      // ফ্রেম ১০০ (প্রায় ১.৭ সেকেন্ড) পর্যন্ত সার্কেল বানাবে, তারপর ছবির আকার ধারণ করবে
+      const MORPH_START = 100;
+
+      function animate() {
+        frame++;
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+        ctx.fillRect(0, 0, w, h);
+
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+
+          if (frame < MORPH_START) {
+            // ধাপ ১: চারপাশ থেকে এসে ঘূর্ণায়মান সার্কেল তৈরি
+            const spin = frame * 0.015;
+            const tx = cx + Math.cos(p.angle + spin) * p.ringR;
+            const ty = cy + Math.sin(p.angle + spin) * p.ringR;
+            p.x += (tx - p.x) * p.speed;
+            p.y += (ty - p.y) * p.speed;
+          } else {
+            // ধাপ ২: সার্কেল ভেঙে আসল ছবির পিক্সেল আকার ধারণ
+            p.x += (p.tx - p.x) * p.speed;
+            p.y += (p.ty - p.y) * p.speed;
+          }
+
+          ctx.fillStyle = `rgb(${p.gray}, ${p.gray}, ${p.gray})`;
+          ctx.fillRect(p.x, p.y, p.size, p.size);
         }
 
-        ctx.beginPath();
-        ctx.arc(d.x, d.y, d.size, 0, Math.PI * 2);
-        ctx.fillStyle = d.color;
-        ctx.fill();
+        requestAnimationFrame(animate);
       }
 
-      // ডটগুলো সার্কেল বানানোর সাথে সাথেই ছবিটি ভেসে উঠবে
-      if (!revealed && (arrived > DOT_COUNT * 0.7 || frame > 45)) {
-        revealed = true;
-        photo.classList.add('show');
-      }
-
-      requestAnimationFrame(animate);
-    }
-
-    animate();
+      animate();
+    };
   </script>
 </body>
 </html>
